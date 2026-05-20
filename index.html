@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BG Eraser — Hapus Background Gambar</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body class="relative theme-dark">
+    <div class="noise-bg"></div>
+
+    <!-- Hidden canvases -->
+    <canvas id="sourceCanvas" class="hidden"></canvas>
+    <canvas id="resultCanvas" class="hidden"></canvas>
+
+    <!-- Processing Overlay -->
+    <div id="processingOverlay">
+      <div class="spinner mb-4"></div>
+      <p class="syne font-bold text-sm tracking-widest uppercase text-gray-500">
+        Memproses...
+      </p>
+    </div>
+
+    <div class="relative z-10 min-h-screen flex flex-col">
+      <!-- Header -->
+      <header
+        class="px-6 py-5 flex items-center justify-between border-b app-header backdrop-blur-sm sticky top-0 z-50"
+      >
+        <div class="flex items-center gap-3">
+          <div
+            class="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center"
+          >
+            <svg
+              class="w-4 h-4 text-white"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2.5"
+                d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
+              />
+            </svg>
+          </div>
+          <h1 class="syne font-extrabold text-lg tracking-tight">
+            BG<span class="text-blue-600">Eraser</span>
+          </h1>
+        </div>
+        <div class="flex items-center gap-3">
+          <button
+            id="themeToggle"
+            class="theme-toggle"
+            type="button"
+            aria-label="Ganti tema"
+            aria-pressed="true"
+          >
+            <span id="themeIcon">☾</span>
+            <span id="themeText">Dark</span>
+          </button>
+          <span class="badge">ujnx</span>
+        </div>
+      </header>
+
+      <!-- Main -->
+      <main class="flex-1 px-4 py-10 max-w-4xl mx-auto w-full">
+        <!-- Hero text -->
+        <div class="mb-10 text-center">
+          <span class="tag-pill mb-3 inline-block"
+            >100% Di Browser — Privasi Terjaga</span
+          >
+          <h2
+            class="syne font-extrabold text-3xl sm:text-4xl leading-tight mb-2"
+          >
+            Hapus Background <br class="sm:hidden" />Gambar Seketika
+          </h2>
+          <p class="text-sm text-gray-500 max-w-xs mx-auto">
+            Pilih warna background, atur toleransi, klik hapus. Tidak ada upload
+            ke server.
+          </p>
+        </div>
+
+        <!-- Upload Card -->
+        <div id="uploadSection" class="card p-8 mb-6 text-center">
+          <div
+            id="dropZone"
+            class="drop-zone rounded-xl p-10 cursor-pointer transition-all"
+            onclick="document.getElementById('fileInput').click()"
+          >
+            <div class="flex flex-col items-center gap-3">
+              <div
+                class="w-14 h-14 bg-blue-50 rounded-2xl flex items-center justify-center"
+              >
+                <svg
+                  class="w-7 h-7 text-blue-500"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="1.8"
+                    d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
+                  />
+                </svg>
+              </div>
+              <div>
+                <p class="syne font-bold text-base">
+                  Klik atau Seret Gambar ke Sini
+                </p>
+                <p class="text-xs text-gray-400 mt-1">
+                  PNG, JPG, WEBP — maks. 20MB
+                </p>
+              </div>
+            </div>
+          </div>
+          <input type="file" id="fileInput" accept="image/*" class="hidden" />
+        </div>
+
+        <!-- Controls Card (hidden until image loaded) -->
+        <div id="controlsSection" class="hidden">
+          <!-- Settings Card -->
+          <div class="card p-6 mb-6">
+            <h3
+              class="syne font-bold text-sm tracking-widest uppercase text-gray-400 mb-5"
+            >
+              Pengaturan
+            </h3>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+              <!-- Color Picker -->
+              <div>
+                <label
+                  class="block text-xs font-semibold text-gray-500 mb-2 uppercase tracking-wider syne"
+                  >Warna Target</label
+                >
+                <div class="flex items-center gap-3">
+                  <input
+                    type="color"
+                    id="targetColor"
+                    value="#ffffff"
+                    title="Pilih warna yang ingin dihapus"
+                  />
+                  <div class="flex-1">
+                    <p class="text-sm font-medium" id="colorLabel">Putih</p>
+                    <p class="text-xs text-gray-400">Warna yang akan dihapus</p>
+                  </div>
+                  <button
+                    id="eyedropperBtn"
+                    class="flex items-center gap-1.5 text-xs font-semibold text-blue-600 bg-blue-50 px-3 py-2 rounded-lg hover:bg-blue-100 transition syne"
+                    title="Ambil warna dari gambar"
+                  >
+                    <svg
+                      class="w-3.5 h-3.5"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M7 20l4-16m2 16l4-16M6 9h14M4 15h14"
+                      />
+                    </svg>
+                    Pipet
+                  </button>
+                </div>
+                <p
+                  id="eyedropperHint"
+                  class="text-xs text-blue-500 mt-2 hidden syne font-semibold"
+                >
+                  ✦ Klik pada gambar untuk mengambil warna
+                </p>
+              </div>
+
+              <!-- Tolerance Slider -->
+              <div>
+                <label
+                  class="block text-xs font-semibold text-gray-500 mb-2 uppercase tracking-wider syne"
+                >
+                  Toleransi —
+                  <span id="toleranceVal" class="text-blue-600">40</span>
+                </label>
+                <input
+                  type="range"
+                  id="toleranceSlider"
+                  min="0"
+                  max="150"
+                  value="40"
+                />
+                <div class="flex justify-between text-xs text-gray-400 mt-1">
+                  <span>Ketat</span>
+                  <span>Longgar</span>
+                </div>
+                <p class="text-xs text-gray-400 mt-1">
+                  Semakin tinggi = lebih banyak warna mirip terhapus
+                </p>
+              </div>
+
+              <!-- Output Background Color -->
+              <div>
+                <label
+                  class="block text-xs font-semibold text-gray-500 mb-2 uppercase tracking-wider syne"
+                  >Background Hasil</label
+                >
+                <select
+                  id="outputBgMode"
+                  class="w-full h-[42px] rounded-lg border border-gray-200 bg-white px-3 text-sm font-medium outline-none focus:border-blue-500"
+                >
+                  <option value="transparent">Transparan</option>
+                  <option value="color">Warna Solid</option>
+                </select>
+                <p class="text-xs text-gray-400 mt-1">
+                  Pilih transparan atau beri warna background baru
+                </p>
+              </div>
+
+              <!-- Output Background Picker -->
+              <div>
+                <label
+                  class="block text-xs font-semibold text-gray-500 mb-2 uppercase tracking-wider syne"
+                  >Warna Background Baru</label
+                >
+                <div class="flex items-center gap-3">
+                  <input
+                    type="color"
+                    id="outputBgColor"
+                    value="#ffffff"
+                    title="Pilih warna background hasil"
+                  />
+                  <div class="flex-1">
+                    <p class="text-sm font-medium" id="outputBgLabel">
+                      #FFFFFF
+                    </p>
+                    <p class="text-xs text-gray-400">
+                      Dipakai saat mode warna solid aktif
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Feather -->
+            <div class="mt-4 pt-4 border-t border-gray-100">
+              <label class="flex items-center gap-3 cursor-pointer">
+                <div class="relative">
+                  <input
+                    type="checkbox"
+                    id="featherEdge"
+                    class="sr-only peer"
+                  />
+                  <div
+                    class="w-10 h-5 bg-gray-200 rounded-full peer peer-checked:bg-blue-600 transition-colors"
+                  ></div>
+                  <div
+                    class="absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full transition-transform peer-checked:translate-x-5 shadow"
+                  ></div>
+                </div>
+                <span class="text-sm font-medium"
+                  >Haluskan Tepi (Anti-aliasing)</span
+                >
+              </label>
+            </div>
+          </div>
+
+          <!-- Preview -->
+          <div class="card p-6 mb-6">
+            <h3
+              class="syne font-bold text-sm tracking-widest uppercase text-gray-400 mb-5"
+            >
+              Preview
+            </h3>
+
+            <div class="preview-grid grid grid-cols-2 gap-4">
+              <!-- Before -->
+              <div>
+                <p
+                  class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2 syne"
+                >
+                  Sebelum
+                </p>
+                <div
+                  class="relative rounded-xl overflow-hidden bg-gray-100 aspect-square cursor-crosshair"
+                  id="beforeWrapper"
+                >
+                  <img
+                    id="beforeImg"
+                    class="w-full h-full object-contain"
+                    src=""
+                    alt="Before"
+                  />
+                  <button id="canvasEyedropper" class="eyedrop-btn hidden">
+                    ✦ Pilih Warna
+                  </button>
+                </div>
+              </div>
+              <!-- After -->
+              <div>
+                <p
+                  class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2 syne"
+                >
+                  Sesudah
+                </p>
+                <div
+                  class="checker relative rounded-xl overflow-hidden aspect-square"
+                >
+                  <img
+                    id="afterImg"
+                    class="w-full h-full object-contain"
+                    src=""
+                    alt="After"
+                  />
+                  <div
+                    id="afterPlaceholder"
+                    class="absolute inset-0 flex items-center justify-center text-gray-300"
+                  >
+                    <svg
+                      class="w-12 h-12"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="1"
+                        d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14"
+                      />
+                    </svg>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Actions -->
+          <div class="flex flex-col sm:flex-row gap-3">
+            <button
+              id="removeBtn"
+              class="btn-primary flex-1 py-3.5 px-6 rounded-xl text-sm flex items-center justify-center gap-2"
+            >
+              <svg
+                class="w-4 h-4"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2.5"
+                  d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                />
+              </svg>
+              Hapus Background
+            </button>
+            <button
+              id="downloadBtn"
+              class="btn-secondary py-3.5 px-6 rounded-xl text-sm flex items-center justify-center gap-2"
+              disabled
+            >
+              <svg
+                class="w-4 h-4"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2.5"
+                  d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
+                />
+              </svg>
+              Download PNG
+            </button>
+            <button
+              id="resetBtn"
+              class="btn-secondary py-3.5 px-4 rounded-xl text-sm flex items-center justify-center gap-2"
+            >
+              <svg
+                class="w-4 h-4"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2.5"
+                  d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                />
+              </svg>
+              Reset
+            </button>
+          </div>
+
+          <!-- Tips -->
+          <div class="mt-6 p-4 bg-blue-50 rounded-xl border border-blue-100">
+            <p
+              class="text-xs font-semibold text-blue-700 syne uppercase tracking-wider mb-1"
+            >
+              ✦ Tips
+            </p>
+            <ul class="text-xs text-blue-600 space-y-1">
+              <li>
+                • Gunakan tombol <strong>Pipet</strong> lalu klik pada area
+                background untuk mengambil warna secara akurat.
+              </li>
+              <li>
+                • Naikkan toleransi jika background memiliki gradasi warna atau
+                bayangan.
+              </li>
+              <li>
+                • Aktifkan "Haluskan Tepi" agar hasil lebih natural di tepi
+                objek.
+              </li>
+            </ul>
+          </div>
+        </div>
+      </main>
+
+      <!-- Footer -->
+      <footer
+        class="text-center py-6 text-xs text-gray-400 border-t app-footer-border"
+      >
+        <span class="syne font-semibold">BGEraser</span> — Semua pemrosesan
+        terjadi di browser Anda. Gambar tidak dikirim ke server manapun.
+      </footer>
+    </div>
+    <script src="script.js" defer></script>
+  </body>
+</html>
